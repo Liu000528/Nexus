@@ -163,15 +163,27 @@ def _net_done_context(msg):
 
 
 def _render_artifact_list(artifacts, key_prefix="fa"):
-    """产物文件列表（📎 文件名 + 路径 + [📂 打开]）。"""
+    """产物文件列表（📎 文件名 + 路径 + [📂 打开]）。
+
+    key 防撞（2026-10-21 崩溃回归）：StreamlitDuplicateElementKey 会炸掉
+    整页渲染（对话框消失）。同名产物文件在不同 idx 本就不同 key；同一
+    渲染遍内若仍出现重复 key（调用方复用 prefix 且同名同序号），自动
+    追加序号兜底——确定性保证本函数产出的 key 绝不重复。
+    """
+    used = set()
     for idx, a in enumerate(artifacts or []):
         c1, c2 = st.columns([7, 1])
         c1.markdown(
             "📎 **`%s`**（.%s，%d 字符）<br><small>`%s`</small>"
             % (a.get("name", ""), a.get("ext", ""), a.get("chars", 0),
                a.get("path", "")), unsafe_allow_html=True)
-        if c2.button("📂", key="%s_%d_%s" % (key_prefix, idx,
-                                             a.get("name", idx)),
+        base = "%s_%d_%s" % (key_prefix, idx, a.get("name", idx))
+        key, n = base, 2
+        while key in used:
+            key = "%s__%d" % (base, n)
+            n += 1
+        used.add(key)
+        if c2.button("📂", key=key,
                      help="用系统默认程序打开该文件"):
             try:
                 os.startfile(a.get("path", ""))
@@ -308,7 +320,8 @@ def _run_steps_impl(net_msg, question, original, holder, start_index=1,
         return
     steps_payload = [{"skill_id": s["skill_id"], "sub_task": s["sub_task"],
                       "depends_on": list(s.get("depends_on") or []),
-                      "complexity": s.get("complexity", "simple")}
+                      "complexity": s.get("complexity", "simple"),
+                      "ref_skill_id": s.get("ref_skill_id", "")}
                      for s in remain]
     stream_box = st.container()
     stream_ph = {}      # 步骤编号 -> 打字机占位容器
@@ -727,7 +740,9 @@ def _render_docgen_card(msg):
                     unsafe_allow_html=True)
 
 
-def render_message(msg):
+def render_message(msg, msg_key=""):
+    """渲染单条消息。msg_key：本消息在历史列表中的唯一标识（用于产物
+    按钮 key 前缀——根治两条 final 消息同名产物撞 Streamlit 元素 key）。"""
     avatar = "🧑" if msg["role"] == "user" else "🌿"
     with st.chat_message(msg["role"], avatar=avatar):
         t = msg["type"]
@@ -749,7 +764,7 @@ def render_message(msg):
             if msg.get("artifacts"):
                 st.markdown("**📁 本次产物文件**（已保存为真实文件，不再是裸代码）")
                 _render_artifact_list(msg.get("artifacts") or [],
-                                      key_prefix="fa_hist")
+                                      key_prefix="fa_hist_%s" % (msg_key or "x"))
 
         elif t == "system":
             st.markdown(cards.system_bubble_html(msg["content"]),
@@ -1619,8 +1634,10 @@ def _render_chat_view():
         running)
     st.caption("💡 输入需求 → 确认增强提示词 → Skill Net 自动编排执行 → 汇总回答")
     # 1) 全部聊天历史（用户气泡/增强卡/Skill Net 卡/最终回答）
-    for msg in ss.get("messages", []):
-        render_message(msg)
+    # msg_key：消息唯一标识进产物按钮 key（2026-10-21 修复两条 final
+    # 消息同名产物同序号时 StreamlitDuplicateElementKey 炸整页）
+    for _mi, msg in enumerate(ss.get("messages", [])):
+        render_message(msg, msg_key=_mi)
     # 1.2) 手动挑选确认（2026-09-30）：Skill Net 页勾选技能后带回——
     # pending_restrict 限定绑定范围，走 handle_confirm 完整链路
     # （受限规划 -> 挑选动画 -> 执行），流程与自动规划完全一致
