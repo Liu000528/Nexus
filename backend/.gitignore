@@ -1,0 +1,27 @@
+# Python 虚拟环境
+venv/
+.venv/
+env/
+ENV/
+
+# Python 字节码缓存
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# 环境变量与机密文件（极其重要！）
+.env
+.env.local
+*.key
+config.json
+
+# 本地数据库与日志（视你的后端情况添加）
+*.db
+*.sqlite
+*.log
+
+# 编辑器缓存
+.vscode/
+.idea/
+.DS_Store

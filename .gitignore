@@ -1,0 +1,19 @@
+# Python 字节码缓存
+__pycache__/
+*.py[cod]
+
+# 后端运行时数据（uvicorn 启动后在仓库根自动创建，不应入库）
+tasks/
+chroma_db/
+tmp/
+cache/
+
+# 本机环境与机密文件
+.env
+.env.local
+*.key
+
+# 编辑器 / 系统文件
+.vscode/
+.idea/
+.DS_Store
