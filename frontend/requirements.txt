@@ -1,0 +1,3 @@
+# Nexus 前端依赖（纯展示层：绝不含 chromadb / openai）
+streamlit>=1.41
+requests>=2.31
