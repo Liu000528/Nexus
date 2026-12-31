@@ -25,6 +25,7 @@ Nexus 是一个以本地技能网络（Skill Net）为核心的 Skill Agent 工�
 - [后端设计要点](#后端设计要点)
 - [前端设计要点](#前端设计要点)
 - [后端接口](#后端接口)
+- [参与前端开发](#参与前端开发)
 - [技术栈](#技术栈)
 - [说明与限制](#说明与限制)
 
@@ -90,12 +91,14 @@ Nexus/
 ├── README.md
 ├── .gitattributes                # 统一换行符：仓库内按 LF 存储
 ├── .gitignore                    # 忽略 Python 缓存与后端运行时数据目录
+├── AGENTS.md                     # 仓库级 Agent 入口（指向前端背景书与红线）
 ├── frontend/                     # ───────── 前端（Streamlit，纯展示与交互层）─────────
 │   ├── app.py                    # 主程序：状态初始化、执行链路、消息渲染、三大视图分发
 │   ├── config.py                 # 前端配置常量：后端地址、模型清单、上传限制、调度阈值
 │   ├── utils.py                  # 后端 API 封装（前端唯一的服务器通信出口，含 NDJSON 流解析）
 │   ├── requirements.txt          # 前端依赖：streamlit / requests
 │   ├── .gitignore
+│   ├── AGENTS.md                 # ★ 前端背景书与改造须知（可动/不可动边界、踩坑清单、PR 规范）
 │   └── components/               # UI 组件层（纯展示；业务逻辑在 app.py 与后端）
 │       ├── __init__.py
 │       ├── styles.py             # 水彩绿主题全局 CSS（侧边栏、卡片、输入 dock、状态条等）
@@ -259,7 +262,7 @@ NEXUS_BACKEND_URL=http://127.0.0.1:8001 streamlit run frontend/app.py
 | --- | --- | --- |
 | `BACKEND_BASE_URL` | `http://127.0.0.1:8000` | 后端地址，可用环境变量 `NEXUS_BACKEND_URL` 覆盖 |
 | `API_PREFIX` | `/api` | 所有业务端点的统一前缀 |
-| `AUTO_EXECUTE_THRESHOLD` / `MANUAL_CONFIRM_THRESHOLD` | `0.5` / `0.3` | 与后端保持一致（分支判断在前端） |
+| `AUTO_EXECUTE_THRESHOLD` / `MANUAL_CONFIRM_THRESHOLD` | `0.5` / `0.3` | 与后端对齐保留的常量；当前链路按 `/api/plan` 返回的 `mode` 分流，`app.py` 未直接引用 |
 | `AVAILABLE_GLM_MODELS` / `DEFAULT_GLM_MODEL` | 同上 | 设置页模型下拉清单 |
 | `UPLOAD_ALLOWED_EXTS` / `UPLOAD_MAX_SIZE` / `UPLOAD_MAX_COUNT` | 同上 | 上传校验规则（与后端一致） |
 
@@ -366,6 +369,18 @@ NEXUS_BACKEND_URL=http://127.0.0.1:8001 streamlit run frontend/app.py
 | POST | `/api/doc/generate` | 逐节流式生成文档（NDJSON：`start` → `stage*` → `section*` → `done`） |
 | POST | `/api/doc/revise` | 按指令修订文档（原地覆盖并记录修订历史） |
 | GET | `/api/doc/list` | 最近生成的文档列表 |
+
+---
+
+## 参与前端开发
+
+前端由队友通过「分支 + PR」迭代。接手前请先阅读 [`frontend/AGENTS.md`](frontend/AGENTS.md)，其中包含：
+
+- 前端背景书：运行方式、文件地图、三大视图、一次需求的完整链路（发送 → 增强 → 规划 → 挑选动画 → 流式执行 → 失败续跑 → 恢复）、消息类型与 `session_state` 键表、`utils.py` 与后端接口对照；
+- 改造须知：绿区（可放心改）/ 黄区（先读代码并自测）/ 红区（禁止或需确认）、Streamlit 平台硬规则、3D 组件约定与历史踩坑清单；
+- Git 工作流：分支命名、提交规范、PR 描述模板与提交前冒烟清单。
+
+仓库级入口见 [`AGENTS.md`](AGENTS.md)（供各类 AI 编码智能体自动读取）。
 
 ---
 
